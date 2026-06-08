@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spatial Cognition Lab v3</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+
+:root {
+  --bg:#05070a; --panel:#090c12; --panel2:#0c1018;
+  --b1:#16202e; --b2:#1c2a3c;
+  --ec:#3df5a8; --ec2:rgba(61,245,168,0.12);
+  --red:#ff4f6d; --blue:#4a9eff; --yellow:#ffd166;
+  --purple:#b060ff; --orange:#ff7b54;
+  --text:#b8cce0; --dim:#4a5e74; --dim2:#2a3a4c;
+  --lm0:#ff4f6d; --lm1:#4a9eff; --lm2:#ffd166;
+  --lm3:#b060ff; --lm4:#3df5a8; --lm5:#ff7b54;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px);pointer-events:none;z-index:999;}
+
+/* ── Header ── */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--b1);gap:16px;}
+.logo{font-family:'Syne',sans-serif;font-size:.8rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--ec);}
+.logo-sub{font-size:.5rem;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin-top:2px;}
+.tabs{display:flex;gap:0;align-self:flex-end;}
+.tab{font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;padding:8px 16px;cursor:pointer;border:1px solid transparent;border-bottom:none;color:var(--dim);background:transparent;transition:all .15s;position:relative;top:1px;font-family:'Space Mono',monospace;}
+.tab:hover{color:var(--text);}
+.tab.on{color:var(--ec);border-color:var(--b1);background:var(--panel);border-bottom-color:var(--panel);}
+
+/* ── Layout ── */
+.page{display:none;padding:14px 18px 20px;}
+.page.active{display:block;}
+.layout{display:grid;grid-template-columns:420px 1fr;gap:14px;}
+.left-col{display:flex;flex-direction:column;gap:12px;}
+.right-col{display:flex;flex-direction:column;gap:12px;}
+
+/* ── Panels ── */
+.pn{background:var(--panel);border:1px solid var(--b1);border-radius:3px;overflow:hidden;}
+.ph{font-family:'Syne',sans-serif;font-size:.58rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:7px 11px;border-bottom:1px solid var(--b1);background:rgba(255,255,255,.015);display:flex;justify-content:space-between;align-items:center;}
+.tag{font-size:.48rem;padding:2px 6px;border-radius:2px;background:var(--b1);color:var(--dim);}
+.tag.live{background:var(--ec2);color:var(--ec);}
+.tag.editing{background:rgba(255,209,102,.12);color:var(--yellow);}
+.tag.learning{background:rgba(74,158,255,.12);color:var(--blue);}
+.tag.recall{background:rgba(176,96,255,.12);color:var(--purple);}
+
+canvas{display:block;}
+
+/* ── Controls ── */
+.ctrl{padding:10px 12px;display:flex;flex-direction:column;gap:8px;}
+.cr{display:flex;align-items:center;gap:8px;}
+.cr label{font-size:.56rem;color:var(--dim);letter-spacing:.05em;min-width:90px;}
+input[type=range]{-webkit-appearance:none;flex:1;height:2px;background:var(--b2);border-radius:2px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;background:var(--ec);border-radius:50%;cursor:pointer;}
+.vd{font-size:.56rem;color:var(--ec);min-width:36px;text-align:right;}
+
+/* ── Buttons ── */
+.brow{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;}
+button{font-family:'Space Mono',monospace;font-size:.52rem;letter-spacing:.07em;padding:5px 9px;background:transparent;border:1px solid var(--b2);color:var(--dim);cursor:pointer;border-radius:2px;transition:all .15s;text-transform:uppercase;}
+button:hover{border-color:var(--ec);color:var(--ec);}
+button.on{border-color:var(--ec);color:var(--ec);background:var(--ec2);}
+button.warn{border-color:var(--red);color:var(--red);}
+button.warn:hover{background:rgba(255,79,109,.1);}
+
+/* ── Tool palette ── */
+.palette{display:flex;gap:6px;padding:8px 11px;flex-wrap:wrap;border-bottom:1px solid var(--b1);}
+.tool-btn{width:34px;height:34px;border-radius:3px;border:1px solid var(--b2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.7rem;transition:all .15s;background:transparent;font-family:'Space Mono',monospace;}
+.tool-btn:hover{border-color:var(--text);}
+.tool-btn.sel{border-color:var(--yellow);background:rgba(255,209,102,.1);}
+.tool-sep{width:1px;background:var(--b1);margin:0 2px;}
+.lm-swatch{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+
+/* ── Mode bar ── */
+.mode-bar{display:flex;gap:8px;padding:8px 11px;border-bottom:1px solid var(--b1);align-items:center;}
+.mode-btn{flex:1;padding:6px 4px;font-size:.52rem;letter-spacing:.07em;text-transform:uppercase;border:1px solid var(--b2);background:transparent;color:var(--dim);cursor:pointer;border-radius:2px;font-family:'Space Mono',monospace;transition:all .15s;}
+.mode-btn.on-explore{border-color:var(--ec);color:var(--ec);background:var(--ec2);}
+.mode-btn.on-recall{border-color:var(--purple);color:var(--purple);background:rgba(176,96,255,.1);}
+.mode-btn.on-edit{border-color:var(--yellow);color:var(--yellow);background:rgba(255,209,102,.1);}
+
+/* ── Stats grid ── */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:10px 12px;}
+.sr{display:flex;justify-content:space-between;border-bottom:1px solid var(--b1);padding-bottom:3px;}
+.sk{font-size:.52rem;color:var(--dim);letter-spacing:.05em;}
+.sv{font-size:.55rem;color:var(--ec);}
+
+/* ── Landmark legend ── */
+.lm-legend{display:flex;gap:8px;padding:8px 11px;flex-wrap:wrap;border-top:1px solid var(--b1);}
+.lm-item{display:flex;align-items:center;gap:4px;font-size:.5rem;color:var(--dim);}
+
+/* ── Memory bars ── */
+.mem-bars{padding:8px 12px;display:flex;flex-direction:column;gap:5px;}
+.mem-row{display:flex;align-items:center;gap:8px;}
+.mem-label{font-size:.5rem;color:var(--dim);min-width:52px;letter-spacing:.05em;}
+.mem-track{flex:1;height:8px;background:var(--b2);border-radius:2px;overflow:hidden;position:relative;}
+.mem-fill{height:100%;border-radius:2px;transition:width .15s;}
+.mem-val{font-size:.5rem;min-width:32px;text-align:right;}
+
+/* ── Grid maps row ── */
+.maps-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px;}
+.map-item{display:flex;flex-direction:column;gap:3px;align-items:center;}
+.map-lbl{font-size:.5rem;color:var(--dim);letter-spacing:.06em;}
+
+/* ── Familiarity overlay legend ── */
+.fam-legend{padding:6px 11px;display:flex;gap:12px;border-top:1px solid var(--b1);}
+.fleg{font-size:.48rem;color:var(--dim);}
+
+/* Theta bar */
+.mini-bar{width:100%;height:3px;background:var(--b1);border-radius:2px;overflow:hidden;}
+.mini-fill{height:100%;border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="logo">Spatial Cognition Lab</div>
+    <div class="logo-sub">Designable Environment · Landmark Learning · Cognitive Map</div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" onclick="switchTab('ec')">EC + Learning</button>
+    <button class="tab" onclick="switchTab('hc')">Cortical Column</button>
+  </div>
+  <div style="font-size:.48rem;color:var(--dim);text-align:right;line-height:1.8;">
+    Hafting (2005) · Burak &amp; Fiete (2009)<br>Hawkins (2019) · Moser (2017)
+  </div>
+</div>
+
+<!-- ══ EC PAGE ══ -->
+<div class="page active" id="page-ec">
+<div class="layout">
+
+<!-- LEFT -->
+<div class="left-col">
+
+  <!-- Environment canvas -->
+  <div class="pn">
+    <div class="ph" id="env-ph">
+      Environment
+      <div style="display:flex;gap:6px;">
+        <span class="tag editing" id="mode-tag">EDIT</span>
+        <span class="tag live" id="agent-tag">AGENT</span>
+      </div>
+    </div>
+
+    <!-- Tool palette -->
+    <div class="palette" id="palette">
+      <div style="display:flex;gap:4px;align-items:center;">
+        <button class="tool-btn sel" id="tool-agent" title="Place agent" onclick="setTool('agent')">▶</button>
+        <button class="tool-btn" id="tool-wall" title="Draw wall" onclick="setTool('wall')">▬</button>
+        <button class="tool-btn" id="tool-erase" title="Erase wall" onclick="setTool('erase')">✕</button>
+      </div>
+      <div class="tool-sep"></div>
+      <div style="display:flex;gap:4px;align-items:center;" id="lm-tools">
+        <!-- filled by JS -->
+      </div>
+      <div class="tool-sep"></div>
+      <button class="tool-btn" title="Clear walls" onclick="clearWalls()" style="font-size:.5rem;width:auto;padding:0 6px;">CLR WALLS</button>
+      <button class="tool-btn" title="Clear landmarks" onclick="clearLandmarks()" style="font-size:.5rem;width:auto;padding:0 6px;">CLR LM</button>
+    </div>
+
+    <!-- Mode bar -->
+    <div class="mode-bar">
+      <button class="mode-btn on-edit" id="mb-edit" onclick="setMode('edit')">✏ Edit</button>
+      <button class="mode-btn" id="mb-explore" onclick="setMode('explore')">⟳ Explore</button>
+      <button class="mode-btn" id="mb-recall" onclick="setMode('recall')">◈ Recall</button>
+      <button class="tool-btn warn" onclick="resetLearning()" style="width:auto;padding:0 8px;font-size:.5rem;">Reset Memory</button>
+    </div>
+
+    <canvas id="env" width="420" height="380" style="cursor:crosshair;"></canvas>
+
+    <div class="lm-legend" id="lm-legend"></div>
+  </div>
+
+  <!-- Theta + HD row -->
+  <div style="display:grid;grid-template-columns:1fr 140px;gap:12px;">
+    <div class="pn">
+      <div class="ph">Theta Phase Precession <span class="tag">8Hz LFP</span></div>
+      <canvas id="theta-c" width="260" height="55" style="width:100%;"></canvas>
+      <div style="padding:4px 11px 6px;display:flex;justify-content:space-between;">
+        <span style="font-size:.48rem;color:var(--dim);">θ phase</span>
+        <span style="font-size:.5rem;color:var(--yellow);" id="theta-deg">0°</span>
+      </div>
+      <div class="mini-bar" style="margin:0 11px 8px;"><div class="mini-fill" id="theta-bar" style="width:0%;background:var(--yellow);"></div></div>
+    </div>
+    <div class="pn">
+      <div class="ph">Head Dir</div>
+      <div style="padding:8px;display:flex;justify-content:center;">
+        <canvas id="hd-c" width="116" height="116"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /left -->
+
+<!-- RIGHT -->
+<div class="right-col">
+
+  <!-- Cognitive map panel -->
+  <div class="pn">
+    <div class="ph">
+      Cognitive Map (Learned) 
+      <div style="display:flex;gap:6px;">
+        <span class="tag learning" id="cog-tag">LEARNING</span>
+        <span class="tag" id="fam-tag">FAM: 0%</span>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;">
+      <div class="map-item">
+        <div class="map-lbl">Ground Truth</div>
+        <canvas id="truth-map" width="240" height="200"></canvas>
+      </div>
+      <div class="map-item">
+        <div class="map-lbl">Agent's Learned Map</div>
+        <canvas id="learned-map" width="240" height="200"></canvas>
+      </div>
+    </div>
+    <div class="fam-legend">
+      <span class="fleg">■ Visited</span>
+      <span class="fleg" style="color:var(--ec);">■ Familiar (high confidence)</span>
+      <span class="fleg" style="color:var(--purple);">■ Predicted LM</span>
+      <span class="fleg" style="color:var(--red);">■ Misprediction</span>
+    </div>
+  </div>
+
+  <!-- Landmark memory bars -->
+  <div class="pn">
+    <div class="ph">Landmark Recognition Memory <span class="tag learning">ASSOCIATIVE</span></div>
+    <div class="mem-bars" id="mem-bars">
+      <div style="font-size:.5rem;color:var(--dim);padding:4px 0;">Place landmarks in the environment to begin learning.</div>
+    </div>
+  </div>
+
+  <!-- Grid cell rate maps -->
+  <div class="pn">
+    <div class="ph">Grid Cell Modules — Rate Maps <span class="tag">mEC L2/3</span></div>
+    <div class="maps-row" id="gm-wrap"></div>
+  </div>
+
+  <!-- Stats -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div class="pn">
+      <div class="ph">State Readout</div>
+      <div class="sg">
+        <div class="sr"><span class="sk">x</span><span class="sv" id="sv-x">—</span></div>
+        <div class="sr"><span class="sk">y</span><span class="sv" id="sv-y">—</span></div>
+        <div class="sr"><span class="sk">θ</span><span class="sv" id="sv-hd">—</span></div>
+        <div class="sr"><span class="sk">|v|</span><span class="sv" id="sv-v">—</span></div>
+        <div class="sr"><span class="sk">θ-phase</span><span class="sv" id="sv-tp">—</span></div>
+        <div class="sr"><span class="sk">familiarity</span><span class="sv" id="sv-fam">—</span></div>
+        <div class="sr"><span class="sk">LM in range</span><span class="sv" id="sv-lm">—</span></div>
+        <div class="sr"><span class="sk">steps</span><span class="sv" id="sv-steps">—</span></div>
+      </div>
+    </div>
+    <div class="pn">
+      <div class="ph">Parameters</div>
+      <div class="ctrl">
+        <div class="cr"><label>Speed</label><input type="range" id="p-speed" min=".5" max="5" step=".1" value="2"><span class="vd" id="p-speed-v">2.0</span></div>
+        <div class="cr"><label>Noise σ</label><input type="range" id="p-noise" min="0" max=".4" step=".01" value=".04"><span class="vd" id="p-noise-v">0.04</span></div>
+        <div class="cr"><label>Grid Scale</label><input type="range" id="p-gs" min=".2" max="1.8" step=".05" value=".7"><span class="vd" id="p-gs-v">0.70</span></div>
+        <div class="cr"><label>Learn Rate</label><input type="range" id="p-lr" min=".001" max=".05" step=".001" value=".012"><span class="vd" id="p-lr-v">0.012</span></div>
+        <div class="cr"><label>Recall Thresh</label><input type="range" id="p-rt" min=".1" max=".9" step=".01" value=".45"><span class="vd" id="p-rt-v">0.45</span></div>
+        <div class="brow">
+          <button id="btn-auto" class="on" onclick="toggleAuto()">Auto-Walk</button>
+          <button id="btn-walls" class="on" onclick="toggleWalls()">Show Walls</button>
+          <button onclick="resetAll()" class="warn">Full Reset</button>
+        </div>
+        <div style="font-size:.48rem;color:var(--dim);line-height:1.7;margin-top:2px;">
+          Arrow/WASD · Click env to place tool · Scroll to zoom (edit mode)
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /right -->
+</div><!-- /layout -->
+</div><!-- /page-ec -->
+
+<!-- ══ HC PAGE (stub — kept from v2) ══ -->
+<div class="page" id="page-hc">
+  <div style="padding:40px;text-align:center;color:var(--dim);font-size:.7rem;line-height:2;">
+    Cortical Column model is preserved from v2.<br>
+    The focus of this build is the learnable EC environment.<br>
+    Switch back to the EC tab to explore.
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  CONSTANTS
+// ═══════════════════════════════════════════════════
+const ENV_W = 420, ENV_H = 380;
+const GRID = 20;           // wall grid cell size (px)
+const GCX = Math.ceil(ENV_W/GRID);  // grid cols
+const GCY = Math.ceil(ENV_H/GRID);  // grid rows
+const MAP_RES = 80;        // rate map resolution
+const N_HD = 60;
+const N_GM = 8;            // grid modules
+const THETA_HIST = 260;
+
+const LM_TYPES = [
+  { id:0, name:'Alpha',  color:'#ff4f6d', symbol:'▲', cssVar:'--lm0' },
+  { id:1, name:'Beta',   color:'#4a9eff', symbol:'●', cssVar:'--lm1' },
+  { id:2, name:'Gamma',  color:'#ffd166', symbol:'■', cssVar:'--lm2' },
+  { id:3, name:'Delta',  color:'#b060ff', symbol:'◆', cssVar:'--lm3' },
+  { id:4, name:'Epsilon',color:'#3df5a8', symbol:'★', cssVar:'--lm4' },
+  { id:5, name:'Zeta',   color:'#ff7b54', symbol:'⬡', cssVar:'--lm5' },
+];
+
+const GRID_MODULES = [
+  {scale:1.0, orient:0},
+  {scale:1.4, orient:Math.PI/12},
+  {scale:1.9, orient:Math.PI/8},
+  {scale:2.5, orient:Math.PI/5},
+  {scale:.75, orient:Math.PI/3},
+  {scale:1.15,orient:7*Math.PI/16},
+  {scale:1.7, orient:Math.PI/6},
+  {scale:2.2, orient:Math.PI/9},
+];
+const GM_COLORS = ['#3df5a8','#4a9eff','#ffd166','#ff4f6d','#b060ff','#40e0f0','#ff9f54','#90ff60'];
+
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+let tool = 'agent';
+let appMode = 'edit';    // 'edit' | 'explore' | 'recall'
+let autoWalk = true;
+let showWalls = true;
+let autoTheta = 0;
+
+// Wall grid: sparse Set of "x,y" keys
+let walls = new Set();
+// Boundary walls (always present)
+const BWALLS = new Set();
+for(let x=0;x<GCX;x++){ BWALLS.add(`${x},0`); BWALLS.add(`${x},${GCY-1}`); }
+for(let y=0;y<GCY;y++){ BWALLS.add(`0,${y}`); BWALLS.add(`${GCX-1},${y}`); }
+
+// Landmarks: [{x,y,type,id,strength}]
+let landmarks = [];
+let lmIdCounter = 0;
+
+// Agent
+let agent = { x:.5, y:.5, theta:0, vx:0, vy:0 };
+let hdState = new Float32Array(N_HD);
+let thetaPhase = 0;
+let thetaFreq = 8;
+let thetaHistory = new Array(THETA_HIST).fill(0);
+let trail = [];
+let steps = 0;
+let keys = {};
+let isDrawingWall = false;
+let wallDrawMode = false; // true = placing, false = erasing
+
+// ── Learning state ──
+let params = { speed:2, noise:.04, gridScale:.7, learnRate:.012, recallThresh:.45 };
+
+// Per-landmark memory: for each landmark id, a vector of grid cell weights
+// lmMemory[lmId] = { weights: Float32Array(N_GM), familiarity: float, hitCount: int, recallConf: float }
+let lmMemory = {};
+// Spatial familiarity map (how many times each cell was visited)
+let visitMap = new Float32Array(MAP_RES * MAP_RES);
+let familiarityMap = new Float32Array(MAP_RES * MAP_RES);  // learned familiarity (0..1)
+// Rate maps per grid module
+let rateMaps = Array.from({length:N_GM}, ()=>new Float32Array(MAP_RES*MAP_RES));
+// Prediction error map
+let errorMap = new Float32Array(MAP_RES*MAP_RES);
+
+// Familiarity signal
+let famSignal = 0;
+let nearLM = null;   // currently nearest landmark within range
+let currentPrediction = null; // predicted lm type at current position
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+function init() {
+  initHD();
+  buildLMtools();
+  buildGMui();
+  buildLMlegend();
+  setupControls();
+  setupCanvas();
+  // Default environment: a few example landmarks
+  addLandmark(.15, .2, 0);
+  addLandmark(.85, .15, 1);
+  addLandmark(.5, .8, 2);
+  addLandmark(.2, .75, 3);
+  addLandmark(.8, .7, 4);
+}
+
+function initHD() {
+  const peak = Math.floor(Math.random()*N_HD);
+  for(let i=0;i<N_HD;i++){
+    const d=Math.min(Math.abs(i-peak),N_HD-Math.abs(i-peak));
+    hdState[i]=Math.exp(-d*d/8);
+  }
+}
+
+function addLandmark(nx, ny, typeId) {
+  // nx,ny in 0..1 normalised world coords
+  const id = lmIdCounter++;
+  landmarks.push({ x:nx, y:ny, type:typeId, id, strength:1.0 });
+  lmMemory[id] = {
+    weights: new Float32Array(N_GM),
+    familiarity: 0,
+    hitCount: 0,
+    recallConf: 0,
+    type: typeId,
+  };
+  updateMemBars();
+  return id;
+}
+
+function buildLMtools() {
+  const wrap = document.getElementById('lm-tools');
+  wrap.innerHTML = '';
+  LM_TYPES.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'tool-btn';
+    btn.id = `tool-lm${t.id}`;
+    btn.title = `Place ${t.name} landmark`;
+    btn.innerHTML = `<span style="color:${t.color}">${t.symbol}</span>`;
+    btn.onclick = () => setTool(`lm${t.id}`);
+    wrap.appendChild(btn);
+  });
+}
+
+function buildLMlegend() {
+  const el = document.getElementById('lm-legend');
+  el.innerHTML = '';
+  LM_TYPES.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'lm-item';
+    d.innerHTML = `<div class="lm-swatch" style="background:${t.color}"></div>${t.name}`;
+    el.appendChild(d);
+  });
+}
+
+function buildGMui() {
+  const wrap = document.getElementById('gm-wrap');
+  wrap.innerHTML = '';
+  window._gmCanvases = [];
+  GRID_MODULES.forEach((_,i)=>{
+    const d=document.createElement('div'); d.className='map-item';
+    const lbl=document.createElement('div'); lbl.className='map-lbl';
+    lbl.id=`gm-lbl-${i}`;
+    lbl.textContent=`M${i+1}`;
+    const c=document.createElement('canvas'); c.width=90;c.height=90;
+    c.style.border='1px solid #16202e'; c.style.borderRadius='2px';
+    d.appendChild(lbl); d.appendChild(c);
+    wrap.appendChild(d);
+    _gmCanvases.push({canvas:c,ctx:c.getContext('2d'),label:lbl});
+  });
+}
+
+function updateMemBars() {
+  const el = document.getElementById('mem-bars');
+  if(landmarks.length===0){
+    el.innerHTML='<div style="font-size:.5rem;color:var(--dim);padding:4px 0;">Place landmarks in the environment to begin learning.</div>';
+    return;
+  }
+  el.innerHTML='';
+  landmarks.forEach(lm => {
+    const mem = lmMemory[lm.id];
+    if(!mem) return;
+    const t = LM_TYPES[lm.type];
+    const row = document.createElement('div'); row.className='mem-row';
+    const fam = Math.min(1, mem.familiarity);
+    const rc  = Math.min(1, mem.recallConf);
+    row.innerHTML=`
+      <div class="mem-label" style="color:${t.color}">${t.symbol} ${t.name.slice(0,3)}-${lm.id}</div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:3px;">
+        <div class="mem-track" title="Familiarity">
+          <div class="mem-fill" style="width:${(fam*100).toFixed(1)}%;background:${t.color};opacity:.7;"></div>
+        </div>
+        <div class="mem-track" title="Recall confidence">
+          <div class="mem-fill" style="width:${(rc*100).toFixed(1)}%;background:var(--purple);opacity:.8;"></div>
+        </div>
+      </div>
+      <div class="mem-val" style="color:${t.color};font-size:.48rem;">${(fam*100).toFixed(0)}%</div>
+    `;
+    el.appendChild(row);
+  });
+  // Legend
+  const leg = document.createElement('div');
+  leg.style.cssText='display:flex;gap:12px;margin-top:4px;';
+  leg.innerHTML=`<span style="font-size:.46rem;color:var(--dim);">■ Familiarity</span><span style="font-size:.46rem;color:var(--purple);">■ Recall conf.</span>`;
+  el.appendChild(leg);
+}
+
+// ═══════════════════════════════════════════════════
+//  WALL COLLISION
+// ═══════════════════════════════════════════════════
+function allWalls() {
+  const s = new Set([...BWALLS, ...walls]);
+  return s;
+}
+
+function isWall(gx, gy) {
+  return BWALLS.has(`${gx},${gy}`) || walls.has(`${gx},${gy}`);
+}
+
+function worldToGrid(nx, ny) {
+  // nx,ny in 0..1
+  return [Math.floor(nx * GCX), Math.floor(ny * GCY)];
+}
+
+function canMoveTo(nx, ny) {
+  const [gx,gy] = worldToGrid(nx, ny);
+  if(isWall(gx,gy)) return false;
+  return true;
+}
+
+// ═══════════════════════════════════════════════════
+//  GRID CELL FIRING
+// ═══════════════════════════════════════════════════
+function gridFire(x, y, moduleIdx) {
+  const mod = GRID_MODULES[moduleIdx];
+  const s = mod.scale / params.gridScale;
+  let sum=0;
+  for(let k=0;k<3;k++){
+    const a=mod.orient+k*2*Math.PI/3;
+    sum+=Math.cos(2*Math.PI*s*(x*Math.cos(a)+y*Math.sin(a)));
+  }
+  return Math.max(0,(sum/3+1)/2);
+}
+
+function gridVector(x,y) {
+  return Float32Array.from({length:N_GM},(_,i)=>gridFire(x,y,i));
+}
+
+function vecDot(a,b){
+  let s=0; for(let i=0;i<a.length;i++) s+=a[i]*b[i]; return s;
+}
+function vecNorm(a){
+  let s=0; for(let i=0;i<a.length;i++) s+=a[i]*a[i]; return Math.sqrt(s);
+}
+function vecCosine(a,b){
+  const n=vecNorm(a)*vecNorm(b);
+  return n<1e-8?0:vecDot(a,b)/n;
+}
+
+// ═══════════════════════════════════════════════════
+//  HEAD DIRECTION
+// ═══════════════════════════════════════════════════
+function updateHD(dtheta){
+  const shift=dtheta/(2*Math.PI/N_HD);
+  const ns=new Float32Array(N_HD);
+  for(let i=0;i<N_HD;i++){
+    const j=(i-shift+N_HD*100)%N_HD;
+    const jf=Math.floor(j);
+    const jc=(jf+1)%N_HD;
+    ns[i]=hdState[jf]*(1-(j-jf))+hdState[jc]*(j-jf);
+    ns[i]+=(Math.random()-.5)*params.noise*.04;
+  }
+  let tot=0;
+  for(let i=0;i<N_HD;i++){ns[i]=Math.max(0,ns[i]);tot+=ns[i];}
+  if(tot>0)for(let i=0;i<N_HD;i++)ns[i]/=tot;
+  hdState=ns;
+}
+
+function readHD(){
+  let sx=0,sy=0;
+  for(let i=0;i<N_HD;i++){
+    const a=(i/N_HD)*2*Math.PI;
+    sx+=hdState[i]*Math.cos(a); sy+=hdState[i]*Math.sin(a);
+  }
+  return Math.atan2(sy,sx);
+}
+
+// ═══════════════════════════════════════════════════
+//  LANDMARK SENSING + LEARNING
+// ═══════════════════════════════════════════════════
+const LM_RADIUS = 0.12;    // sensing radius (world units)
+const LM_LEARN_RADIUS = 0.18;
+
+function nearestLandmark(x,y){
+  let best=null, bestD=Infinity;
+  landmarks.forEach(lm=>{
+    const d=Math.hypot(x-lm.x,y-lm.y);
+    if(d<bestD){bestD=d;best={lm,d};}
+  });
+  return best;
+}
+
+function learnStep(x,y){
+  const gv = gridVector(x,y);
+  const res = nearestLandmark(x,y);
+  if(!res) return null;
+  const {lm,d} = res;
+  if(d > LM_LEARN_RADIUS) return null;
+
+  const strength = Math.exp(-d*d/(2*(LM_LEARN_RADIUS*.4)**2)) * lm.strength;
+  const mem = lmMemory[lm.id];
+  if(!mem) return null;
+
+  // Hebbian update: move weights toward current grid vector
+  const lr = params.learnRate * strength;
+  for(let i=0;i<N_GM;i++){
+    mem.weights[i] += lr*(gv[i] - mem.weights[i]);
+  }
+  mem.familiarity = Math.min(1, mem.familiarity + lr*.15);
+  mem.hitCount++;
+
+  // Recall confidence = cosine similarity between stored weights and current grid vector
+  const cos = vecCosine(mem.weights, gv);
+  mem.recallConf = mem.recallConf*.9 + cos*.1;
+
+  return {lm, d, strength, cos};
+}
+
+function predictLandmark(x,y){
+  // Given current grid vector, which stored landmark does it most resemble?
+  if(appMode !== 'recall') return null;
+  const gv = gridVector(x,y);
+  let best=null, bestSim=-1;
+  landmarks.forEach(lm=>{
+    const mem=lmMemory[lm.id];
+    if(!mem||mem.familiarity<.05) return;
+    const sim=vecCosine(mem.weights,gv);
+    if(sim>bestSim){bestSim=sim;best={lm,sim};}
+  });
+  if(!best||bestSim<params.recallThresh) return null;
+  return best;
+}
+
+// ═══════════════════════════════════════════════════
+//  AGENT UPDATE
+// ═══════════════════════════════════════════════════
+function updateAgent(dt){
+  if(appMode==='edit') return;
+
+  const spd = params.speed * dt;
+  let dtheta = 0;
+
+  if(autoWalk){
+    // Wall-avoiding random walk
+    const tx = agent.x + Math.cos(autoTheta)*spd*3;
+    const ty = agent.y + Math.sin(autoTheta)*spd*3;
+    const margin=.06;
+    if(agent.x<margin||agent.x>1-margin||agent.y<margin||agent.y>1-margin||!canMoveTo(tx,ty)){
+      autoTheta = Math.atan2(.5-agent.y,.5-agent.x)+(Math.random()-.5)*1.2;
+    } else {
+      autoTheta+=(Math.random()-.5)*.18;
+    }
+    dtheta=wrapAngle(autoTheta-agent.theta);
+    if(Math.abs(dtheta)>.13)dtheta*=.13/Math.abs(dtheta);
+    agent.theta+=dtheta;
+    agent.vx=Math.cos(agent.theta)*spd;
+    agent.vy=Math.sin(agent.theta)*spd;
+  } else {
+    if(keys['ArrowLeft']||keys['a']) dtheta-=.05;
+    if(keys['ArrowRight']||keys['d']) dtheta+=.05;
+    agent.theta+=dtheta;
+    const mv=keys['ArrowUp']||keys['w'];
+    agent.vx=mv?Math.cos(agent.theta)*spd:0;
+    agent.vy=mv?Math.sin(agent.theta)*spd:0;
+  }
+
+  agent.vx+=(Math.random()-.5)*params.noise*.025;
+  agent.vy+=(Math.random()-.5)*params.noise*.025;
+
+  // Try to move; if blocked by wall, slide
+  let nx=agent.x+agent.vx;
+  let ny=agent.y+agent.vy;
+  if(!canMoveTo(nx,ny)){
+    // Try sliding on each axis
+    if(canMoveTo(nx,agent.y)){ny=agent.y;}
+    else if(canMoveTo(agent.x,ny)){nx=agent.x;}
+    else{nx=agent.x;ny=agent.y;autoTheta+=Math.PI*.5+(Math.random()-.5)*1.0;}
+  }
+  agent.x=Math.max(.01,Math.min(.99,nx));
+  agent.y=Math.max(.01,Math.min(.99,ny));
+
+  updateHD(dtheta);
+  agent.theta=readHD();
+
+  // Theta
+  thetaPhase=(thetaPhase+2*Math.PI*thetaFreq*dt)%(2*Math.PI);
+  thetaHistory.push(Math.sin(thetaPhase));
+  if(thetaHistory.length>THETA_HIST)thetaHistory.shift();
+
+  trail.push({x:agent.x,y:agent.y,tp:thetaPhase});
+  if(trail.length>1400)trail.shift();
+
+  // Map indices
+  const mx=Math.floor(agent.x*MAP_RES);
+  const my=Math.floor(agent.y*MAP_RES);
+  const idx=my*MAP_RES+mx;
+  visitMap[idx]++;
+
+  // Grid cell firing + rate maps
+  const gv=gridVector(agent.x,agent.y);
+  GRID_MODULES.forEach((_,m)=>{
+    const fire=gv[m]*(0.7+0.3*Math.cos(thetaPhase));
+    rateMaps[m][idx]=rateMaps[m][idx]*.97+fire*.03;
+  });
+
+  // Familiarity: rises as grid patterns become familiar
+  const res=nearestLandmark(agent.x,agent.y);
+  nearLM = res&&res.d<LM_RADIUS?res.lm:null;
+
+  if(appMode==='explore'){
+    const info=learnStep(agent.x,agent.y);
+    // Familiarity map
+    familiarityMap[idx]=Math.min(1,familiarityMap[idx]+.004);
+    if(res&&res.d<LM_LEARN_RADIUS){
+      const fi=Math.floor(res.lm.y*MAP_RES)*MAP_RES+Math.floor(res.lm.x*MAP_RES);
+      const spread=4;
+      for(let dy=-spread;dy<=spread;dy++){
+        for(let dx=-spread;dx<=spread;dx++){
+          const bi=fi+dy*MAP_RES+dx;
+          if(bi>=0&&bi<MAP_RES*MAP_RES){
+            const dd=Math.sqrt(dx*dx+dy*dy);
+            familiarityMap[bi]=Math.min(1,familiarityMap[bi]+.002*Math.exp(-dd*dd/8));
+          }
+        }
+      }
+    }
+    famSignal=lerp(famSignal,familiarityMap[idx],.05);
+    currentPrediction=null;
+  } else if(appMode==='recall'){
+    famSignal=lerp(famSignal,familiarityMap[idx],.05);
+    currentPrediction=predictLandmark(agent.x,agent.y);
+    // Error signal: if predicted != actual nearby lm
+    if(currentPrediction&&nearLM){
+      const correct=currentPrediction.lm.id===nearLM.id;
+      errorMap[idx]=errorMap[idx]*.95+(correct?0:.8)*.05;
+    }
+  }
+
+  steps++;
+  if(steps%30===0)updateMemBars();
+}
+
+// ═══════════════════════════════════════════════════
+//  DRAWING
+// ═══════════════════════════════════════════════════
+function draw(){
+  drawEnv();
+  drawHD();
+  drawTheta();
+  drawCogMaps();
+  drawRateMaps();
+  updateStats();
+}
+
+function drawEnv(){
+  const ctx=document.getElementById('env').getContext('2d');
+  ctx.fillStyle='#05070a'; ctx.fillRect(0,0,ENV_W,ENV_H);
+
+  // Familiarity overlay
+  if(appMode!=='edit'){
+    const cellW=ENV_W/MAP_RES, cellH=ENV_H/MAP_RES;
+    for(let iy=0;iy<MAP_RES;iy++){
+      for(let ix=0;ix<MAP_RES;ix++){
+        const idx=iy*MAP_RES+ix;
+        const fam=familiarityMap[idx];
+        const vis=visitMap[idx]>0;
+        if(!vis)continue;
+        let col;
+        if(appMode==='recall'&&currentPrediction){
+          col=`rgba(74,158,255,${fam*.25})`;
+        } else {
+          col=`rgba(61,245,168,${fam*.2})`;
+        }
+        ctx.fillStyle=col;
+        ctx.fillRect(ix*cellW,iy*cellH,cellW+1,cellH+1);
+      }
+    }
+  }
+
+  // Walls
+  if(showWalls){
+    ctx.fillStyle='rgba(255,79,109,.55)';
+    const cw=ENV_W/GCX, ch=ENV_H/GCY;
+    walls.forEach(k=>{
+      const [gx,gy]=k.split(',').map(Number);
+      ctx.fillRect(gx*cw+1,gy*ch+1,cw-1,ch-1);
+    });
+    // Boundary
+    ctx.strokeStyle='#ff4f6d'; ctx.lineWidth=2.5;
+    ctx.strokeRect(1.5,1.5,ENV_W-3,ENV_H-3);
+  } else {
+    ctx.strokeStyle='#ff4f6d'; ctx.lineWidth=2.5;
+    ctx.strokeRect(1.5,1.5,ENV_W-3,ENV_H-3);
+  }
+
+  // Wall grid overlay (faint, edit mode only)
+  if(appMode==='edit'){
+    ctx.strokeStyle='rgba(28,42,60,.5)'; ctx.lineWidth=.5;
+    const cw=ENV_W/GCX, ch=ENV_H/GCY;
+    for(let x=0;x<=GCX;x++){ctx.beginPath();ctx.moveTo(x*cw,0);ctx.lineTo(x*cw,ENV_H);ctx.stroke();}
+    for(let y=0;y<=GCY;y++){ctx.beginPath();ctx.moveTo(0,y*ch);ctx.lineTo(ENV_W,y*ch);ctx.stroke();}
+  }
+
+  // Trail
+  if(trail.length>1&&appMode!=='edit'){
+    for(let i=1;i<trail.length;i++){
+      const t=trail[i],tp=trail[i-1];
+      const hue=(t.tp/(2*Math.PI)*360).toFixed(0);
+      const alpha=.04+.12*(i/trail.length);
+      ctx.strokeStyle=`hsla(${hue},75%,60%,${alpha})`;
+      ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(tp.x*ENV_W,tp.y*ENV_H);ctx.lineTo(t.x*ENV_W,t.y*ENV_H);ctx.stroke();
+    }
+  }
+
+  // Landmarks
+  landmarks.forEach(lm=>{
+    const t=LM_TYPES[lm.type];
+    const lx=lm.x*ENV_W, ly=lm.y*ENV_H;
+    const mem=lmMemory[lm.id];
+    const fam=mem?mem.familiarity:0;
+
+    // Sensing radius
+    if(appMode!=='edit'){
+      ctx.strokeStyle=`${t.color}33`; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.arc(lx,ly,LM_RADIUS*ENV_W,0,Math.PI*2); ctx.stroke();
+    }
+
+    // Familiarity glow
+    if(fam>.05){
+      const g=ctx.createRadialGradient(lx,ly,0,lx,ly,16+fam*12);
+      g.addColorStop(0,t.color.replace('#',`rgba(`)+`,${fam*.35})`);
+      const rgb=hexToRGB(t.color);
+      g.addColorStop(0,`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${fam*.35})`);
+      g.addColorStop(1,'transparent');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(lx,ly,28+fam*12,0,Math.PI*2); ctx.fill();
+    }
+
+    // Symbol
+    ctx.font=`bold 16px Arial`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle=t.color; ctx.globalAlpha=.8+fam*.2;
+    ctx.fillText(t.symbol,lx,ly);
+    ctx.globalAlpha=1;
+
+    // Label
+    ctx.font=`9px Space Mono`; ctx.fillStyle=t.color+'99';
+    ctx.fillText(`${t.name.slice(0,3)}-${lm.id}`,lx,ly+14);
+
+    // Memory bar under landmark
+    if(fam>.02&&appMode!=='edit'){
+      ctx.fillStyle=`${t.color}44`; ctx.fillRect(lx-10,ly+19,20,3);
+      ctx.fillStyle=t.color; ctx.fillRect(lx-10,ly+19,20*fam,3);
+    }
+  });
+
+  // Recall prediction indicator
+  if(appMode==='recall'&&currentPrediction){
+    const p=currentPrediction;
+    const t=LM_TYPES[p.lm.type];
+    ctx.font='11px Space Mono'; ctx.textAlign='center'; ctx.textBaseline='top';
+    ctx.fillStyle=`rgba(176,96,255,.8)`;
+    ctx.fillText(`? ${t.symbol}${t.name.slice(0,3)} (${(p.sim*100).toFixed(0)}%)`,ENV_W/2,6);
+    // Draw predicted location with ghost
+    ctx.strokeStyle='rgba(176,96,255,.5)'; ctx.lineWidth=2; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.arc(p.lm.x*ENV_W,p.lm.y*ENV_H,18,0,Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Agent (only in non-edit modes)
+  if(appMode!=='edit'){
+    const ax=agent.x*ENV_W, ay=agent.y*ENV_H;
+    ctx.save(); ctx.translate(ax,ay); ctx.rotate(agent.theta);
+    const gd=ctx.createRadialGradient(0,0,0,0,0,15);
+    gd.addColorStop(0,'rgba(61,245,168,.25)'); gd.addColorStop(1,'transparent');
+    ctx.fillStyle=gd; ctx.beginPath(); ctx.arc(0,0,15,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#3df5a8'; ctx.beginPath(); ctx.moveTo(9,0); ctx.lineTo(-5,5); ctx.lineTo(-5,-5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // Theta phase ring
+    ctx.strokeStyle=`hsla(${(thetaPhase/(2*Math.PI)*360).toFixed(0)},90%,70%,.7)`;
+    ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(ax,ay,13,-Math.PI/2,-Math.PI/2+thetaPhase); ctx.stroke();
+  }
+}
+
+function drawCogMaps(){
+  // Ground truth
+  const tCtx=document.getElementById('truth-map').getContext('2d');
+  const lCtx=document.getElementById('learned-map').getContext('2d');
+  const W=240,H=200;
+
+  // Truth
+  tCtx.fillStyle='#090c12'; tCtx.fillRect(0,0,W,H);
+  if(showWalls){
+    tCtx.fillStyle='rgba(255,79,109,.5)';
+    const cw=W/GCX,ch=H/GCY;
+    walls.forEach(k=>{
+      const [gx,gy]=k.split(',').map(Number);
+      tCtx.fillRect(gx*cw,gy*ch,cw,ch);
+    });
+    tCtx.strokeStyle='#ff4f6d33'; tCtx.lineWidth=1; tCtx.strokeRect(1,1,W-2,H-2);
+  }
+  landmarks.forEach(lm=>{
+    const t=LM_TYPES[lm.type];
+    tCtx.font='12px Arial'; tCtx.textAlign='center'; tCtx.textBaseline='middle';
+    tCtx.fillStyle=t.color; tCtx.fillText(t.symbol,lm.x*W,lm.y*H);
+  });
+  if(appMode!=='edit'){
+    tCtx.fillStyle='#3df5a8';
+    tCtx.beginPath(); tCtx.arc(agent.x*W,agent.y*H,3,0,Math.PI*2); tCtx.fill();
+  }
+
+  // Learned map
+  lCtx.fillStyle='#090c12'; lCtx.fillRect(0,0,W,H);
+  // Familiarity heatmap
+  const cellW=W/MAP_RES, cellH=H/MAP_RES;
+  for(let iy=0;iy<MAP_RES;iy++){
+    for(let ix=0;ix<MAP_RES;ix++){
+      const idx=iy*MAP_RES+ix;
+      const fam=familiarityMap[idx];
+      const vis=visitMap[idx]>0;
+      if(!vis) continue;
+      const err=errorMap[idx];
+      let r=61,g=245,b=168;
+      if(err>.3){r=255;g=79;b=109;}
+      lCtx.fillStyle=`rgba(${r},${g},${b},${.1+fam*.35})`;
+      lCtx.fillRect(ix*cellW,iy*cellH,cellW+1,cellH+1);
+    }
+  }
+  // Walls
+  if(showWalls){
+    lCtx.fillStyle='rgba(255,79,109,.4)';
+    const cw=W/GCX,ch=H/GCY;
+    walls.forEach(k=>{
+      const [gx,gy]=k.split(',').map(Number);
+      lCtx.fillRect(gx*cw,gy*ch,cw,ch);
+    });
+  }
+  // Learned landmark positions (from memory)
+  landmarks.forEach(lm=>{
+    const mem=lmMemory[lm.id];
+    if(!mem||mem.familiarity<.05) return;
+    const t=LM_TYPES[lm.type];
+    const fam=mem.familiarity;
+    lCtx.font=`${10+fam*4}px Arial`; lCtx.textAlign='center'; lCtx.textBaseline='middle';
+    lCtx.globalAlpha=.3+fam*.7;
+    lCtx.fillStyle=t.color;
+    lCtx.fillText(t.symbol,lm.x*W,lm.y*H);
+    lCtx.globalAlpha=1;
+    // Recall confidence ring
+    if(mem.recallConf>.1){
+      lCtx.strokeStyle=`rgba(176,96,255,${mem.recallConf*.6})`; lCtx.lineWidth=1;
+      lCtx.beginPath(); lCtx.arc(lm.x*W,lm.y*H,6+mem.recallConf*8,0,Math.PI*2); lCtx.stroke();
+    }
+  });
+  if(appMode!=='edit'){
+    lCtx.fillStyle='#3df5a8';
+    lCtx.beginPath(); lCtx.arc(agent.x*W,agent.y*H,3,0,Math.PI*2); lCtx.fill();
+  }
+
+  // Update familiarity tag
+  let totalFam=0,count=0;
+  for(let i=0;i<MAP_RES*MAP_RES;i++){if(visitMap[i]>0){totalFam+=familiarityMap[i];count++;}}
+  const avgFam=count>0?totalFam/count:0;
+  document.getElementById('fam-tag').textContent=`FAM: ${(avgFam*100).toFixed(0)}%`;
+}
+
+function drawRateMaps(){
+  if(!window._gmCanvases) return;
+  GRID_MODULES.forEach((_,m)=>{
+    const {canvas,ctx}=_gmCanvases[m];
+    const W=canvas.width,H=canvas.height,R=MAP_RES;
+    const img=ctx.createImageData(R,R);
+    let mx=0;
+    for(let i=0;i<R*R;i++)if(visitMap[i]>0&&rateMaps[m][i]>mx)mx=rateMaps[m][i];
+    const [r,g,b]=hexToRGB(GM_COLORS[m]);
+    for(let i=0;i<R*R;i++){
+      const base=i*4;
+      if(visitMap[i]===0){img.data[base]=9;img.data[base+1]=12;img.data[base+2]=18;img.data[base+3]=255;}
+      else{const t=mx>0?rateMaps[m][i]/mx:0;img.data[base]=r*t*.9;img.data[base+1]=g*t*.9;img.data[base+2]=b*t*.9;img.data[base+3]=255;}
+    }
+    const tmp=document.createElement('canvas');tmp.width=R;tmp.height=R;
+    tmp.getContext('2d').putImageData(img,0,0);
+    ctx.fillStyle='#090c12';ctx.fillRect(0,0,W,H);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(tmp,0,0,R,R,0,0,W,H);
+    if(appMode!=='edit'){
+      ctx.fillStyle='rgba(255,255,255,.9)';
+      ctx.beginPath();ctx.arc(agent.x*W,agent.y*H,1.5,0,Math.PI*2);ctx.fill();
+    }
+  });
+}
+
+function drawHD(){
+  const ctx=document.getElementById('hd-c').getContext('2d');
+  const W=116,H=116,cx=58,cy=58,R=44,rw=7;
+  ctx.fillStyle='#090c12'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#16202e'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke();
+  const mx=Math.max(...hdState);
+  for(let i=0;i<N_HD;i++){
+    const a0=(i/N_HD)*Math.PI*2-Math.PI/2;
+    const a1=((i+1)/N_HD)*Math.PI*2-Math.PI/2;
+    const act=hdState[i]/(mx+1e-6);
+    ctx.strokeStyle=`rgba(61,245,168,${act.toFixed(3)})`; ctx.lineWidth=rw;
+    ctx.beginPath(); ctx.arc(cx,cy,R,a0,a1); ctx.stroke();
+  }
+  const hd=readHD();
+  ctx.strokeStyle='#3df5a8'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+(R-8)*Math.cos(hd-Math.PI/2),cy+(R-8)*Math.sin(hd-Math.PI/2)); ctx.stroke();
+  ctx.fillStyle='#3df5a8'; ctx.beginPath(); ctx.arc(cx,cy,3,0,Math.PI*2); ctx.fill();
+  ['N','E','S','W'].forEach((l,i)=>{
+    const a=i*Math.PI/2-Math.PI/2;
+    ctx.fillStyle='#4a5e74'; ctx.font='7px Space Mono'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(l,cx+(R+10)*Math.cos(a),cy+(R+10)*Math.sin(a));
+  });
+}
+
+function drawTheta(){
+  const c=document.getElementById('theta-c');
+  const ctx=c.getContext('2d');
+  const W=c.offsetWidth||260,H=55;
+  c.width=W;
+  ctx.fillStyle='#090c12'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,209,102,.3)'; ctx.lineWidth=1;
+  ctx.beginPath();
+  thetaHistory.forEach((v,i)=>{
+    const x=i/thetaHistory.length*W;
+    const y=H/2-v*(H/2-6);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  const pv=thetaHistory[thetaHistory.length-1]||0;
+  const py=H/2-pv*(H/2-6);
+  ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.arc(W-1,py,3,0,Math.PI*2); ctx.fill();
+  document.getElementById('theta-deg').textContent=(thetaPhase*180/Math.PI%360).toFixed(0)+'°';
+  document.getElementById('theta-bar').style.width=(thetaPhase/(2*Math.PI)*100)+'%';
+}
+
+function updateStats(){
+  if(appMode==='edit') return;
+  const hd=readHD();
+  const v=Math.sqrt(agent.vx**2+agent.vy**2);
+  document.getElementById('sv-x').textContent=agent.x.toFixed(3);
+  document.getElementById('sv-y').textContent=agent.y.toFixed(3);
+  document.getElementById('sv-hd').textContent=(hd*180/Math.PI).toFixed(1)+'°';
+  document.getElementById('sv-v').textContent=v.toFixed(4);
+  document.getElementById('sv-tp').textContent=(thetaPhase*180/Math.PI%360).toFixed(0)+'°';
+  document.getElementById('sv-fam').textContent=(famSignal*100).toFixed(1)+'%';
+  document.getElementById('sv-lm').textContent=nearLM?(LM_TYPES[nearLM.type].name+'-'+nearLM.id):'—';
+  document.getElementById('sv-steps').textContent=steps;
+}
+
+// ═══════════════════════════════════════════════════
+//  CANVAS INTERACTION
+// ═══════════════════════════════════════════════════
+function setupCanvas(){
+  const cv=document.getElementById('env');
+
+  cv.addEventListener('mousedown',e=>{
+    const {nx,ny}=getCanvasNorm(cv,e);
+    if(appMode==='edit'){
+      if(tool==='agent'){
+        agent.x=nx; agent.y=ny; agent.vx=0; agent.vy=0;
+      } else if(tool.startsWith('lm')){
+        const typeId=parseInt(tool.slice(2));
+        addLandmark(nx,ny,typeId);
+      } else if(tool==='wall'||tool==='erase'){
+        isDrawingWall=true;
+        wallDrawMode=(tool==='wall');
+        applyWallAt(nx,ny,wallDrawMode);
+      }
+    } else {
+      // In explore/recall: right-click removes landmark
+      if(e.button===2){
+        removeLandmarkAt(nx,ny);
+        e.preventDefault();
+      } else {
+        agent.x=nx; agent.y=ny; agent.vx=0; agent.vy=0;
+      }
+    }
+  });
+
+  cv.addEventListener('mousemove',e=>{
+    if(isDrawingWall&&appMode==='edit'){
+      const {nx,ny}=getCanvasNorm(cv,e);
+      applyWallAt(nx,ny,wallDrawMode);
+    }
+    // Hover cursor
+    if(appMode==='edit'){
+      cv.style.cursor=tool==='wall'?'cell':tool==='erase'?'not-allowed':'crosshair';
+    } else {
+      cv.style.cursor='crosshair';
+    }
+  });
+
+  cv.addEventListener('mouseup',()=>{ isDrawingWall=false; });
+  cv.addEventListener('mouseleave',()=>{ isDrawingWall=false; });
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+}
+
+function getCanvasNorm(cv,e){
+  const r=cv.getBoundingClientRect();
+  return {
+    nx:clamp((e.clientX-r.left)/r.width,0.01,.99),
+    ny:clamp((e.clientY-r.top)/r.height,0.01,.99),
+  };
+}
+
+function applyWallAt(nx,ny,placing){
+  const gx=Math.floor(nx*GCX);
+  const gy=Math.floor(ny*GCY);
+  if(BWALLS.has(`${gx},${gy}`)) return; // can't touch boundary
+  const key=`${gx},${gy}`;
+  if(placing) walls.add(key);
+  else walls.delete(key);
+}
+
+function removeLandmarkAt(nx,ny){
+  const threshold=0.05;
+  const idx=landmarks.findIndex(lm=>Math.hypot(lm.x-nx,lm.y-ny)<threshold);
+  if(idx>=0){
+    const id=landmarks[idx].id;
+    landmarks.splice(idx,1);
+    delete lmMemory[id];
+    updateMemBars();
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  UI CONTROLS
+// ═══════════════════════════════════════════════════
+function setTool(t){
+  tool=t;
+  document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('sel'));
+  const el=document.getElementById(`tool-${t}`);
+  if(el) el.classList.add('sel');
+}
+
+function setMode(m){
+  appMode=m;
+  ['edit','explore','recall'].forEach(x=>{
+    const el=document.getElementById(`mb-${x}`);
+    if(el){el.className='mode-btn';}
+  });
+  const el=document.getElementById(`mb-${m}`);
+  if(el) el.classList.add(`on-${m}`);
+  // Update tags
+  const modeTag=document.getElementById('mode-tag');
+  if(m==='edit'){modeTag.textContent='EDIT';modeTag.className='tag editing';}
+  else if(m==='explore'){modeTag.textContent='EXPLORE';modeTag.className='tag learning';}
+  else{modeTag.textContent='RECALL';modeTag.className='tag recall';}
+  const cogTag=document.getElementById('cog-tag');
+  if(m==='recall'){cogTag.textContent='RECALLING';cogTag.className='tag recall';}
+  else{cogTag.textContent='LEARNING';cogTag.className='tag learning';}
+}
+
+function toggleAuto(){
+  autoWalk=!autoWalk;
+  document.getElementById('btn-auto').classList.toggle('on',autoWalk);
+}
+function toggleWalls(){
+  showWalls=!showWalls;
+  document.getElementById('btn-walls').classList.toggle('on',showWalls);
+}
+function clearWalls(){ walls=new Set(); }
+function clearLandmarks(){
+  landmarks=[]; lmMemory={}; lmIdCounter=0; updateMemBars();
+}
+function resetLearning(){
+  visitMap=new Float32Array(MAP_RES*MAP_RES);
+  familiarityMap=new Float32Array(MAP_RES*MAP_RES);
+  rateMaps=Array.from({length:N_GM},()=>new Float32Array(MAP_RES*MAP_RES));
+  errorMap=new Float32Array(MAP_RES*MAP_RES);
+  landmarks.forEach(lm=>{
+    lmMemory[lm.id]={weights:new Float32Array(N_GM),familiarity:0,hitCount:0,recallConf:0,type:lm.type};
+  });
+  trail=[]; steps=0; famSignal=0; currentPrediction=null;
+  updateMemBars();
+}
+function resetAll(){
+  clearWalls(); clearLandmarks(); resetLearning();
+  agent={x:.5,y:.5,theta:0,vx:0,vy:0};
+  initHD(); setMode('edit');
+}
+
+function setupControls(){
+  const sl=(id,vid,dp,cb)=>{
+    const e=document.getElementById(id),v=document.getElementById(vid);
+    if(!e)return;
+    e.addEventListener('input',()=>{v.textContent=parseFloat(e.value).toFixed(dp);cb(parseFloat(e.value));});
+  };
+  sl('p-speed','p-speed-v',1,x=>params.speed=x);
+  sl('p-noise','p-noise-v',2,x=>params.noise=x);
+  sl('p-gs','p-gs-v',2,x=>params.gridScale=x);
+  sl('p-lr','p-lr-v',3,x=>params.learnRate=x);
+  sl('p-rt','p-rt-v',2,x=>params.recallThresh=x);
+  document.addEventListener('keydown',e=>{keys[e.key]=true;});
+  document.addEventListener('keyup',e=>{keys[e.key]=false;});
+}
+
+// ═══════════════════════════════════════════════════
+//  TAB + UTILS
+// ═══════════════════════════════════════════════════
+function switchTab(t){
+  document.getElementById('page-ec').classList.toggle('active',t==='ec');
+  document.getElementById('page-hc').classList.toggle('active',t==='hc');
+  document.querySelectorAll('.tab').forEach((b,i)=>{
+    b.classList.toggle('on',(i===0&&t==='ec')||(i===1&&t==='hc'));
+  });
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function lerp(a,b,t){return a+(b-a)*t;}
+function wrapAngle(a){while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;}
+function hexToRGB(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+
+// ═══════════════════════════════════════════════════
+//  MAIN LOOP
+// ═══════════════════════════════════════════════════
+let lastT=0;
+function loop(ts){
+  const dt=Math.min((ts-lastT)/1000,.05); lastT=ts;
+  updateAgent(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+init();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
